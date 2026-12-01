@@ -29,6 +29,7 @@ import unittest
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+from datetime import timedelta
 from html import escape
 from http.server import ThreadingHTTPServer
 
@@ -44,7 +45,7 @@ from import_compliance.api import TOOL_INDEX, call_tool  # noqa: E402
 from import_compliance.policy import find_conclusive_phrasing  # noqa: E402
 from import_compliance.server import make_handler  # noqa: E402
 from import_compliance.standards import REGULATION_TAGS  # noqa: E402
-from import_compliance.store import Store  # noqa: E402
+from import_compliance.store import Store, now_kst  # noqa: E402
 
 BASE = "https://clns-kr.onrender.com"
 
@@ -520,12 +521,19 @@ class TrendsToolTest(unittest.TestCase):
         recall_index.load_items(store, recall_csv(
             "C1,M1,완구 자동차,브랜드,제조업,완구>기타완구,리콜명령,브랜드,중국,제조사,중국,회수,유해물질,완구,2026-11-09",
         ))
-        snapshots.take_snapshot(store, "2026-11-19", cosmetic_catalog=empty_catalogs(),
+        # 스냅샷 날짜는 '오늘 기준'으로 잡는다 — 고정 날짜를 쓰면 그날이 추이 창(7일) 밖으로
+        # 밀려나는 순간 전일 대비 값을 못 찾는다(2026-12-01 실행에서 창이 비어 마지막 관측이
+        # None 이 됐다). 툴은 today 를 넘기지 않으므로 창의 기준일도 KST 오늘이다.
+        today = now_kst()
+        first_day = (today - timedelta(days=1)).strftime("%Y-%m-%d")
+        second_day = today.strftime("%Y-%m-%d")
+        snapshots.take_snapshot(store, first_day, cosmetic_catalog=empty_catalogs(),
                                 drug_catalog={})
-        snapshots.take_snapshot(store, "2026-11-20", cosmetic_catalog=empty_catalogs(),
+        snapshots.take_snapshot(store, second_day, cosmetic_catalog=empty_catalogs(),
                                 drug_catalog={})
         out = call_tool("get_compliance_trends", {"days": 7}, store)
         payload = out["result"]
+        self.assertEqual(payload["trends"]["last_observed_diff"]["day"], second_day)
         self.assertEqual(payload["trends"]["last_observed_diff"]["new"], 0)
         self.assertIn("전일 대비", payload["answer"]["guidance"][1])
         self.assertEqual(payload["missing_information"], [])
