@@ -64,6 +64,18 @@ class HomeJsonLdTest(unittest.TestCase):
         body = self.page[start:].split(">", 1)[1].split("</script>", 1)[0]
         self.assertEqual(json.loads(body)["@type"], "WebApplication")
 
+    def test_home_faq_matches_visible_section(self):
+        """홈 FAQPage 는 화면 FAQ 카드와 같은 문장이어야 한다(숨은 문항 금지)."""
+        blocks = _blocks(self.page)
+        faq = next(block for block in blocks if block.get("@type") == "FAQPage")
+        self.assertGreaterEqual(len(faq["mainEntity"]), 3)
+        self.assertIn('id="faq"', self.page)
+        for item in faq["mainEntity"]:
+            self.assertEqual(item["@type"], "Question")
+            answer = item["acceptedAnswer"]["text"]
+            self.assertIn(f"Q. {item['name']}", self.page)
+            self.assertIn(answer, self.page)
+
 
 class PageJsonLdTest(unittest.TestCase):
     def test_pseo_index_has_item_list(self):

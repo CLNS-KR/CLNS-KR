@@ -126,7 +126,8 @@ def llms_txt(base: Optional[str] = None) -> str:
 - 행정처분 이력은 과거 처분 사실이며 현재 영업 상태를 뜻하지 않는다. 원본의 업소명·연락처·주소·인허가번호는 읽지 않고 버린다. 데이터셋 승인 전파 전이면 내장 대표 적발 패턴으로 안내한다.
 
 ## 구조화 데이터(JSON-LD)
-- `/` — `WebApplication`(무료, `@id` `#app`) + `Organization`(`#org`) + `WebSite`(`#website`, SearchAction `?q=`). `isPartOf`·`publisher` 로 서로를 `@id` 로 가리킨다.
+- `/` — `WebApplication`(무료, `@id` `#app`) + `Organization`(`#org`) + `WebSite`(`#website`, SearchAction `?q=`) +
+  `FAQPage`(`#faq`, 홈 FAQ 네 문항). `isPartOf`·`publisher` 로 서로를 `@id` 로 가리킨다.
 - `/p/` — `CollectionPage` + `ItemList`(품목 {pseo_count}개, 각 품목 URL).  
 - `/p/{{slug}}` — `Article` + `FAQPage` + `BreadcrumbList`.
 - `/guides/{{slug}}` — `FAQPage` + `BreadcrumbList` + `WebPage`(`Organization`·`WebSite` 참조).

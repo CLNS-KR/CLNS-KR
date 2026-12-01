@@ -104,6 +104,7 @@ PAGE_HTML = """<!doctype html>
   ]
 }
 </script>
+__HOME_FAQ_LD__
 <style>
 :root{
   --bg:#f5f7fb; --card:#ffffff; --ink:#111827; --ink-soft:#5a6473; --line:#e2e7ef;
@@ -784,6 +785,8 @@ footer details{margin-top:10px}
     </section>
 
     <!-- ================= 같이 쓰는 서비스 ================= -->
+    __HOME_FAQ__
+
     <section class="siblings" id="siblings" aria-labelledby="siblings-title">
       <h2 id="siblings-title">같이 쓰는 서비스</h2>
       <div class="links">
@@ -2651,9 +2654,77 @@ def _tag_labels_js() -> str:
             .replace("\u2029", "\\u2029"))
 
 
+# 홈 화면의 짧은 질문-답변 — 화면 카드와 JSON-LD `FAQPage` 가 **같은 문장**을 쓴다.
+# AI 검색은 홈에서 바로 답을 인용하므로, 답은 한 문단으로 끝나게 쓰고"확정/안전"처럼 읽히는
+# 표현은 쓰지 않는다(단정 금지 원칙).
+HOME_FAQ = [
+    (
+        "CLNS는 무료인가요?",
+        "네. 무료 베타로, 회원가입·결제 없이 품목명과 필요하면 HS 10자리만으로 확인합니다.",
+    ),
+    (
+        "수입 요건을 확정해 주나요?",
+        "확정하지 않습니다. 세관장확인 요건·KC·전파 적합성평가·식약처 확인 항목을 조회해 "
+        "확인해야 할 항목의 목록과 근거 조문만 제시하며, 통관 가능 여부는 세관·인증기관·"
+        "식약처 확인으로 결정됩니다.",
+    ),
+    (
+        "조회 결과가 0건이면 요건이 없다는 뜻인가요?",
+        "아닙니다. 0건은 조회되지 않았다는 뜻입니다. HS 10자리나 품목명 표기 차이로도 0건이 "
+        "나오므로, 다른 품목명이나 HS 코드로 다시 확인하세요.",
+    ),
+    (
+        "어떤 정보를 입력하나요?",
+        "품목명과 필요하면 HS 10자리, 용도(판매·자가사용), 전파 송수신 여부만 넣습니다. "
+        "이름·연락처는 받지 않으며, 입력한 값은 검색에만 쓰고 저장하지 않습니다.",
+    ),
+]
+
+
+def _home_faq_html() -> str:
+    items = "".join(
+        f'<p class="sub"><strong>Q. {question}</strong><br>A. {answer}</p>'
+        for question, answer in HOME_FAQ
+    )
+    return f"""    <section class="card" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">자주 묻는 질문</h2>
+      <p class="sub">처음 확인하는 분이 먼저 묻는 네 가지만 짧게 정리했습니다. 품목별 요건·근거 조문은
+      <a href="/guides/">질문형 가이드</a>에 있습니다.</p>
+      {items}
+    </section>"""
+
+
+def _home_faq_ld() -> str:
+    """홈 FAQ 구조화 데이터 — 화면 FAQ 카드와 같은 문장."""
+    from .static_files import base_url
+
+    root = base_url()
+    body = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "@id": root + "/#faq",
+        "url": root + "/",
+        "inLanguage": "ko-KR",
+        "isPartOf": {"@id": root + "/#website"},
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": question,
+                "acceptedAnswer": {"@type": "Answer", "text": answer},
+            }
+            for question, answer in HOME_FAQ
+        ],
+    }
+    return ('<script type="application/ld+json">'
+            + json.dumps(body, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+            + "</script>")
+
+
 def render_page(service_name: str = SERVICE_NAME, version: str = SERVICE_VERSION) -> str:
     """웹 UI HTML을 돌려준다(외부 자원 없음, 익명 서비스명만 사용)."""
     page = PAGE_HTML.replace("__VERSION__", version)
+    page = page.replace("__HOME_FAQ__", _home_faq_html())
+    page = page.replace("__HOME_FAQ_LD__", _home_faq_ld())
     page = page.replace("__TAG_LABELS__", _tag_labels_js())
     # 가이드 수는 카탈로그에서 읽는다(하드코딩하면 가이드를 추가할 때마다 어긋난다).
     try:
