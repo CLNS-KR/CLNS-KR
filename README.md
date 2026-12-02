@@ -4,6 +4,8 @@ title: "CLNS — PRODUCT COMPLIANCE INTELLIGENCE · KOREA"
 
 # CLNS
 
+[![CLNS-KR/CLNS-KR MCP server](https://glama.ai/mcp/servers/CLNS-KR/CLNS-KR/badges/score.svg)](https://glama.ai/mcp/servers/CLNS-KR/CLNS-KR)
+
 PRODUCT COMPLIANCE INTELLIGENCE · KOREA
 
 Clearance, simplified.
